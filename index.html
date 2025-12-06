@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Which EcoFabric Are You? — EcoThreads</title>
+<link rel="icon" href="data:,ET">
+<style>
+  :root{
+    --green:#2e7d32; --accent:#66bb6a; --muted:#6b6b6b; --card:#ffffffcc;
+    --glass: rgba(255,255,255,0.85);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+    background:linear-gradient(180deg,#eaf8ec 0%,#e2f3e6 100%);
+    color:#102; -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:20px;
+    /* subtle leaf SVG wallpaper tiled */
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='%236aa96e' fill-opacity='0.08'><path d='M10 60c20-30 60-30 80 0-20 30-60 30-80 0z'/><path d='M60 10c30 20 30 60 0 80-30-20-30-60 0-80z'/></g></svg>");
+    background-repeat: repeat;
+    background-size:220px 220px;
+  }
+
+  /* layout */
+  .wrap{width:100%;max-width:1100px;display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+  .card{background:var(--glass);border-radius:12px;padding:18px;box-shadow:0 8px 28px rgba(20,20,20,0.08);}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  header .logo{width:56px;height:56px;border-radius:8px;background:#fff; display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--green);font-size:20px}
+  header h1{margin:0;font-size:18px}
+  .subtitle{color:var(--muted);font-size:13px;margin-top:6px}
+
+  /* left column: intro & leaderboard */
+  .left{display:flex;flex-direction:column;gap:12px}
+  .leadTitle{font-weight:700;font-size:15px;margin-bottom:6px}
+  .muted{color:var(--muted);font-size:13px}
+
+  .leaderboard{max-height:300px;overflow:auto;margin-top:8px}
+  .lb-row{display:flex;gap:8px;align-items:center;padding:6px 4px;border-radius:8px}
+  .thumb{width:48px;height:48px;border-radius:6px;overflow:hidden;background:#fff;border:1px solid #eee;display:flex;align-items:center;justify-content:center}
+
+  /* right column: quiz area */
+  .main{display:flex;flex-direction:column;gap:12px}
+  .progress{height:10px;background:#eaf5ea;border-radius:6px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--green));width:0%}
+
+  .question{font-size:18px;margin-top:8px}
+  .options{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  .opt{background:#fff;border-radius:10px;padding:10px;border:1px solid #e6efe8;cursor:pointer;transition:all .12s;display:flex;gap:12px;align-items:center}
+  .opt:hover{transform:translateY(-3px);box-shadow:0 8px 18px rgba(16,30,16,0.06)}
+  .opt input{margin-right:10px}
+  .small{font-size:13px;color:var(--muted)}
+  .controls{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+
+  button{padding:10px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+  .btn-primary{background:var(--green);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:#123}
+
+  /* result card */
+  .resultWrap{display:grid;grid-template-columns:1fr 240px;gap:16px;align-items:start}
+  .resultMain{padding:12px;background:#fff;border-radius:12px}
+  .fabric-title{font-size:20px;margin:0}
+  .fabric-desc{color:var(--muted);margin-top:6px}
+  .scoreBadge{display:inline-block;padding:8px 10px;border-radius:10px;background:linear-gradient(90deg,#eaf7ef,#e8f6ec);font-weight:700;color:var(--green);margin-top:10px}
+
+  .shareRow{display:flex;gap:8px;margin-top:12px;align-items:center}
+  .shareRow button{flex:1}
+
+  /* product grid styles */
+  #productGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* Force 3 columns */
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  /* canvas preview hidden area */
+  #shareCanvas{display:none}
+
+  /* responsive */
+  @media (max-width:920px){
+    .wrap{grid-template-columns:1fr; padding-bottom:60px}
+    .resultWrap{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap" role="main">
+
+  <aside class="card left" aria-labelledby="introTitle">
+    <header>
+      <div class="logo">ET</div>
+      <div>
+        <h1 id="introTitle">Which EcoFabric Are You?</h1>
+        <div class="subtitle">Quick personality quiz • 6 questions • share your result</div>
+      </div>
+    </header>
+
+    <div>
+      <div class="leadTitle">How it helps</div>
+      <div class="muted">This short quiz maps personality + habits to an EcoThreads fabric persona (Hemp, Upcycled, Organic Cotton, Recycled Polyester, Bamboo). You'll also get an EcoScore to show how sustainable your choices are — and product suggestions from EcoThreads.</div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">Leaderboard</div>
+        <div class="small muted">Local only</div>
+      </div>
+      <div class="leaderboard" id="leaderboard" aria-live="polite"></div>
+      <div style="margin-top:8px" class="muted small">Top saved results from this browser. Click "Save result" after your quiz to appear here.</div>
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button id="clearLB" class="btn-ghost">Clear</button>
+        <button id="demoReset" class="btn-ghost">Reset local demo</button>
+      </div>
+    </div>
+  </aside>
+
+  <section class="card main" aria-live="polite">
+
+    <div id="quizArea" role="application">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">Take the Quiz</div>
+        <div class="small muted">Shareable • Learn about fabrics</div>
+      </div>
+
+      <div style="margin-top:10px">
+        <div class="progress" aria-hidden="true"><i id="progressFill"></i></div>
+      </div>
+
+      <div id="questionBox" style="margin-top:8px">
+        </div>
+
+      <div class="controls" style="margin-top:8px">
+        <div>
+          <button id="prevBtn" class="btn-ghost" aria-label="Previous question" disabled>Back</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="skipBtn" class="btn-ghost">Skip</button>
+          <button id="nextBtn" class="btn-primary" aria-label="Next question">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="resultArea" style="display:none;margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">Your result</div>
+        <div class="small muted">Share to social or save it</div>
+      </div>
+
+      <div class="resultWrap" style="margin-top:10px">
+        <div class="resultMain">
+          <div id="fabricIcon" style="font-size:36px">🍃</div>
+          <div class="fabric-title" id="fabricTitle">Hemp</div>
+          <div class="fabric-desc" id="fabricDesc">Durable, earthy and built to last.</div>
+
+          <div style="margin-top:12px">
+            <div class="small muted">EcoScore</div>
+            <div class="scoreBadge" id="ecoScoreBadge">— / 100</div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div style="font-weight:700">Why this matches you</div>
+            <div class="muted small" id="whyText" style="margin-top:6px">You prefer durable, timeless pieces...</div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div style="font-weight:700">Suggested EcoThreads picks</div>
+            <div id="productGrid"></div>
+          </div>
+
+          <div class="shareRow">
+            <button id="saveBtn" class="btn-ghost">Save result</button>
+            <button id="tweetBtn" class="btn-primary">Share on X</button>
+          </div>
+        </div>
+
+        <aside style="min-width:200px;display:flex;flex-direction:column;gap:10px">
+          <div style="background:#fff;padding:10px;border-radius:10px">
+            <div style="font-weight:700">Score breakdown</div>
+            <div class="small muted" style="margin-top:6px">See what influenced your EcoScore</div>
+            <div style="margin-top:8px">
+              <div class="small muted">Fabric</div>
+              <div style="height:8px;background:#eef7ee;border-radius:6px;margin-top:6px"><div id="barFabric" style="height:100%;width:40%;background:var(--accent);border-radius:6px"></div></div>
+            </div>
+            <div style="margin-top:8px">
+              <div class="small muted">Behaviour</div>
+              <div style="height:8px;background:#eef7ee;border-radius:6px;margin-top:6px"><div id="barBehaviour" style="height:100%;width:40%;background:#9bd39f;border-radius:6px"></div></div>
+            </div>
+            <div style="margin-top:8px">
+              <div class="small muted">Design efficiency</div>
+              <div style="height:8px;background:#eef7ee;border-radius:6px;margin-top:6px"><div id="barDesign" style="height:100%;width:40%;background:#d9f0dd;border-radius:6px"></div></div>
+            </div>
+          </div>
+
+          <div style="background:#fff;padding:10px;border-radius:10px;display:flex;flex-direction:column;gap:8px;align-items:center">
+            <div style="font-weight:700">Preview</div>
+            <canvas id="previewThumb" width="220" height="220" style="border-radius:8px;background:linear-gradient(180deg,#f7fff4,#eefae8)"></canvas>
+            <div class="small muted">Shareable 800×800 PNG is downloadable via Save result</div>
+          </div>
+        </aside>
+      </div>
+
+    </div>
+
+    <canvas id="shareCanvas" width="800" height="800" aria-hidden="true"></canvas>
+
+  </section>
+
+</div>
+
+<script>
+/* ===========================
+   Personality Quiz — EcoThreads
+   Single-file app
+   =========================== */
+
+/* ---------- Product Catalog for Suggestions ---------- */
+const PRODUCT_CATALOG = {
+  hemp: [
+    { name: "Hemp Classic Tee", price: "₹1299" },
+    { name: "Everyday Hemp Jacket", price: "₹3499" },
+    { name: "Hemp Canvas Tote", price: "₹899" },
+    { name: "Breezy Hemp Shorts", price: "₹1899" },
+    { name: "Heavyweight Hemp Hoodie", price: "₹2999" }
+  ],
+  upcycled: [
+    { name: "Patchwork Denim Jacket", price: "₹4299" },
+    { name: "Reworked Vintage Tee", price: "₹1499" },
+    { name: "Scrap-Fabric Tote", price: "₹799" },
+    { name: "Upcycled Bucket Hat", price: "₹999" },
+    { name: "Mixed Media Shirt", price: "₹2199" }
+  ],
+  organic: [
+    { name: "Organic Cotton Basic", price: "₹999" },
+    { name: "Soft-Knit Lounge Pants", price: "₹1999" },
+    { name: "Undyed Cotton Shirt", price: "₹2299" },
+    { name: "Daily Organic Socks", price: "₹299" },
+    { name: "Natural Dye Dress", price: "₹2899" }
+  ],
+  recycled: [
+    { name: "Recycled Poly Active Tee", price: "₹1199" },
+    { name: "Eco-Tech Gym Shorts", price: "₹1599" },
+    { name: "Bottle-to-Bag Backpack", price: "₹2499" },
+    { name: "Performance Windbreaker", price: "₹3299" },
+    { name: "Recycled Swim Trunks", price: "₹1799" }
+  ],
+  bamboo: [
+    { name: "Bamboo Soft Boxers", price: "₹499" },
+    { name: "Silky Bamboo Robe", price: "₹2699" },
+    { name: "Breathable Yoga Top", price: "₹1399" },
+    { name: "Bamboo Fiber Towel", price: "₹799" },
+    { name: "Ultra-Soft Pyjama Set", price: "₹2199" }
+  ]
+};
+
+/* ---------- Quiz definition (questions + options + weights) ---------- */
+const QUESTIONS = [
+  {
+    q: "How would your friends describe you?",
+    options: [
+      { text: "Down-to-earth and steady", weights:{hemp:3,organic:1,upcycled:1,recycled:0,bamboo:0}, behaviour:60, designEfficiency:70 },
+      { text: "Trendy and experimental", weights:{upcycled:3,recycled:1,bamboo:1,organic:0,hemp:0}, behaviour:50, designEfficiency:60 },
+      { text: "Calm and comfort-seeking", weights:{bamboo:3,organic:1,hemp:1,recycled:0,upcycled:0}, behaviour:55, designEfficiency:75 },
+      { text: "Resourceful and thrifty", weights:{upcycled:3,recycled:2,hemp:0,organic:0,bamboo:0}, behaviour:70, designEfficiency:80 },
+      { text: "Classic & minimal", weights:{organic:3,hemp:1,bamboo:1,recycled:0,upcycled:0}, behaviour:65, designEfficiency:85 }
+    ]
+  },
+  {
+    q: "Weekend plan?",
+    options: [
+      { text: "Fixing stuff in the workshop", weights:{hemp:3,upcycled:1}, behaviour:60, designEfficiency:70 },
+      { text: "Thrift-hunt with friends", weights:{upcycled:3,recycled:2}, behaviour:80, designEfficiency:80 },
+      { text: "Yoga & tea", weights:{bamboo:3,organic:1}, behaviour:60, designEfficiency:70 },
+      { text: "City cafe hopping", weights:{recycled:2,upcycled:1}, behaviour:50, designEfficiency:60 },
+      { text: "Farmers' market & gardening", weights:{organic:3,hemp:2}, behaviour:70, designEfficiency:75 }
+    ]
+  },
+  {
+    q: "Which texture appeals most?",
+    options: [
+      { text: "Rugged & tactile", weights:{hemp:3,upcycled:1}, behaviour:55, designEfficiency:70 },
+      { text: "Patchwork/artsy", weights:{upcycled:3,recycled:1}, behaviour:60, designEfficiency:65 },
+      { text: "Smooth & breathable", weights:{bamboo:3,organic:1}, behaviour:60, designEfficiency:75 },
+      { text: "Technical performance", weights:{recycled:3,bamboo:1}, behaviour:45, designEfficiency:60 },
+      { text: "Soft & natural", weights:{organic:3,hemp:1}, behaviour:65, designEfficiency:80 }
+    ]
+  },
+  {
+    q: "What's your top value when choosing clothes?",
+    options: [
+      { text: "Durability", weights:{hemp:3,upcycled:1}, behaviour:60, designEfficiency:70 },
+      { text: "Circularity", weights:{upcycled:3,recycled:1}, behaviour:80, designEfficiency:78 },
+      { text: "Comfort", weights:{bamboo:3,organic:1}, behaviour:60, designEfficiency:75 },
+      { text: "Low maintenance", weights:{recycled:3,bamboo:1}, behaviour:50, designEfficiency:65 },
+      { text: "Simplicity", weights:{organic:3,hemp:1}, behaviour:65, designEfficiency:80 }
+    ]
+  },
+  {
+    q: "How often do you replace clothes?",
+    options: [
+      { text: "Rarely — I keep pieces for years", weights:{hemp:2,upcycled:2,organic:1}, behaviour:85, designEfficiency:85 },
+      { text: "Occasionally", weights:{organic:2,hemp:1,recycled:1}, behaviour:70, designEfficiency:75 },
+      { text: "Every season", weights:{recycled:2,upcycled:1}, behaviour:40, designEfficiency:60 },
+      { text: "Often — I love variety", weights:{recycled:3}, behaviour:30, designEfficiency:50 },
+      { text: "When it wears out", weights:{hemp:2,organic:1}, behaviour:75, designEfficiency:80 }
+    ]
+  },
+  {
+    q: "If you buy new, what matters most?",
+    options: [
+      { text: "Made from reused/upcycled material", weights:{upcycled:3,recycled:1}, behaviour:85, designEfficiency:85 },
+      { text: "Natural fibre origin", weights:{organic:3,hemp:1,bamboo:1}, behaviour:75, designEfficiency:80 },
+      { text: "Performance & low wash care", weights:{recycled:3,bamboo:1}, behaviour:50, designEfficiency:65 },
+      { text: "Stylish & ethical brand", weights:{organic:2,upcycled:1,recycled:1}, behaviour:70, designEfficiency:75 },
+      { text: "Affordable & durable", weights:{hemp:2,recycled:1}, behaviour:60, designEfficiency:70 }
+    ]
+  }
+];
+
+/* ---------- Fabric baseline scores (0-100) ---------- */
+const FABRIC_BASE = {
+  upcycled: 95,
+  hemp: 90,
+  organic: 82,
+  recycled: 75,
+  bamboo: 78
+};
+
+/* ---------- App state ---------- */
+let state = {
+  step: 0,
+  answers: Array(QUESTIONS.length).fill(null),
+  buckets: { upcycled:0, hemp:0, organic:0, recycled:0, bamboo:0 },
+  behaviourTotals: [], // store behaviour values from chosen options
+  designTotals: [],
+  result: null // {fabricKey, ecoScore, breakdown}
+};
+
+/* ---------- DOM references ---------- */
+const questionBox = document.getElementById('questionBox');
+const progressFill = document.getElementById('progressFill');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const skipBtn = document.getElementById('skipBtn');
+const resultArea = document.getElementById('resultArea');
+const quizArea = document.getElementById('quizArea');
+const fabricTitle = document.getElementById('fabricTitle');
+const fabricDesc = document.getElementById('fabricDesc');
+const whyText = document.getElementById('whyText');
+const fabricIcon = document.getElementById('fabricIcon');
+const ecoScoreBadge = document.getElementById('ecoScoreBadge');
+const barFabric = document.getElementById('barFabric');
+const barBehaviour = document.getElementById('barBehaviour');
+const barDesign = document.getElementById('barDesign');
+const previewThumb = document.getElementById('previewThumb').getContext('2d');
+const saveBtn = document.getElementById('saveBtn');
+const tweetBtn = document.getElementById('tweetBtn');
+const shareCanvas = document.getElementById('shareCanvas');
+const productGrid = document.getElementById('productGrid');
+
+/* ---------- Init ---------- */
+renderQuestion();
+
+/* ---------- Event bindings ---------- */
+prevBtn.addEventListener('click', ()=>{ if(state.step>0){ state.step--; renderQuestion(); }});
+
+// Next button: if no answer, treat as Skip and advance anyway
+nextBtn.addEventListener('click', ()=>{ 
+  if (state.answers[state.step] === null) {
+    // no selection -> advance as Skip (keeps UX smooth)
+    if(state.step < QUESTIONS.length - 1){
+      state.step++;
+      renderQuestion();
+    } else {
+      // last step and no answer -> finish
+      finishQuiz();
+    }
+    return;
+  }
+
+  // if there is an answer, proceed normally
+  if(state.step < QUESTIONS.length-1){
+    state.step++;
+    renderQuestion();
+  } else {
+    finishQuiz();
+  }
+});
+
+skipBtn.addEventListener('click', ()=>{ state.answers[state.step] = null; if(state.step < QUESTIONS.length-1){ state.step++; renderQuestion(); } else finishQuiz(); });
+
+document.getElementById('clearLB').addEventListener('click', ()=>{ if(confirm('Clear local leaderboard?')){ localStorage.removeItem('et_leaderboard_v1'); renderLeaderboard(); }});
+document.getElementById('demoReset').addEventListener('click', ()=>{ if(confirm('Reset quiz progress?')){ state = { step:0, answers:Array(QUESTIONS.length).fill(null), buckets:{upcycled:0,hemp:0,organic:0,recycled:0,bamboo:0}, behaviourTotals:[], designTotals:[], result:null }; renderQuestion(); }});
+
+saveBtn.addEventListener('click', onSaveResult);
+tweetBtn.addEventListener('click', onTweet);
+
+/* ---------- Render functions ---------- */
+function renderQuestion(){
+  // update progress (based on step index so behaviour unchanged)
+  const pct = Math.round((state.step)/QUESTIONS.length * 100);
+  progressFill.style.width = pct + '%';
+
+  // UI enable/disable
+  prevBtn.disabled = state.step === 0;
+  prevBtn.style.opacity = prevBtn.disabled ? 0.5 : 1;
+  // Show question
+  const q = QUESTIONS[state.step];
+  questionBox.innerHTML = `
+    <div class="question" id="qtext">${state.step+1}. ${escapeHtml(q.q)}</div>
+    <div class="options" id="opts"></div>
+  `;
+  const opts = document.getElementById('opts');
+  q.options.forEach((opt, idx)=>{
+    const selected = state.answers[state.step] === idx;
+    const div = document.createElement('div');
+    div.className = 'opt';
+    div.setAttribute('role','button');
+    div.setAttribute('tabindex','0');
+    div.innerHTML = `
+      <div style="flex:1">
+        <div style="font-weight:600">${escapeHtml(opt.text)}</div>
+        <div class="small muted">${opt.small||''}</div>
+      </div>
+      <div style="min-width:36px;text-align:right">${selected? '✓':''}</div>
+    `;
+    div.addEventListener('click', ()=>{ chooseOption(state.step, idx); });
+    div.addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' ') { e.preventDefault(); chooseOption(state.step, idx); }});
+    opts.appendChild(div);
+  });
+
+  // set controls text
+  if(state.step === QUESTIONS.length-1){
+    nextBtn.textContent = 'Finish';
+  } else {
+    nextBtn.textContent = 'Next →';
+  }
+
+  // ensure result area hidden while in quiz
+  quizArea.style.display = 'block';
+  resultArea.style.display = 'none';
+}
+
+/* mark selection */
+function chooseOption(step, index){
+  state.answers[step] = index;
+  renderQuestion();
+}
+
+/* after final question */
+function finishQuiz(){
+  // reset buckets
+  state.buckets = { upcycled:0, hemp:0, organic:0, recycled:0, bamboo:0 };
+  state.behaviourTotals = [];
+  state.designTotals = [];
+
+  // accumulate
+  QUESTIONS.forEach((q, i)=>{
+    const ans = state.answers[i];
+    if(ans === null || typeof ans === 'undefined') return;
+    const opt = q.options[ans];
+    // weights to buckets
+    Object.keys(opt.weights || {}).forEach(k => {
+      state.buckets[k] = (state.buckets[k]||0) + opt.weights[k];
+    });
+    // behaviour & design
+    state.behaviourTotals.push(opt.behaviour ?? 50);
+    state.designTotals.push(opt.designEfficiency ?? 60);
+  });
+
+  // choose winner fabric
+  const sorted = Object.entries(state.buckets).sort((a,b)=>b[1]-a[1]);
+  const winnerKey = sorted[0][0] || 'organic';
+
+  // compute average behaviour & design
+  const behaviourAvg = state.behaviourTotals.length ? Math.round(avg(state.behaviourTotals)) : 60;
+  const designAvg = state.designTotals.length ? Math.round(avg(state.designTotals)) : 70;
+
+  // compute ecoScore using formula (45% fabric base + 40% behaviour + 15% design)
+  const fabricScore = FABRIC_BASE[winnerKey] || 70;
+  const ecoScore = Math.round(0.45*fabricScore + 0.40*behaviourAvg + 0.15*designAvg);
+
+  // store result
+  state.result = {
+    fabricKey: winnerKey,
+    ecoScore,
+    breakdown: { fabricScore, behaviourAvg, designAvg }
+  };
+
+  showResult();
+}
+
+/* ---------- map fabric keys to friendly content ---------- */
+const FABRIC_META = {
+  hemp: { title:'Hemp', icon:'🌿', desc:'Durable and timeless — hemp is low-impact, strong, and ages beautifully.' },
+  upcycled: { title:'Upcycled', icon:'🔁', desc:'Creative circularity — made from repurposed textiles and trims.' },
+  organic: { title:'Organic Cotton', icon:'🌾', desc:'Natural & classic — grown without harmful pesticides.' },
+  recycled: { title:'Recycled Polyester', icon:'♻️', desc:'Performance-focused while keeping materials in circulation.' },
+  bamboo: { title:'Bamboo', icon:'🎋', desc:'Soft and breathable with a lower water footprint.' }
+};
+
+/* ---------- show result UI ---------- */
+function showResult(){
+  quizArea.style.display = 'none';
+  resultArea.style.display = 'block';
+
+  const meta = FABRIC_META[state.result.fabricKey] || FABRIC_META['organic'];
+  fabricTitle.textContent = meta.title;
+  fabricDesc.textContent = meta.desc;
+  fabricIcon.textContent = meta.icon;
+  whyText.textContent = generateWhyText();
+
+  ecoScoreBadge.textContent = `${state.result.ecoScore} / 100`;
+
+  // breakdown bars (convert to percent)
+  const fPerc = Math.round((state.result.breakdown.fabricScore) ); // 0..100
+  const bPerc = Math.round(state.result.breakdown.behaviourAvg);
+  const dPerc = Math.round(state.result.breakdown.designAvg);
+  barFabric.style.width = `${fPerc}%`;
+  barBehaviour.style.width = `${bPerc}%`;
+  barDesign.style.width = `${dPerc}%`;
+
+  // Render randomized suggested products (3 items)
+  renderSuggestions(state.result.fabricKey);
+
+  // create preview thumbnail
+  renderPreviewThumb();
+
+  // scroll to results for small screens
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* Helper to render randomized suggestions with Digital Art placeholders */
+function renderSuggestions(key) {
+  const pool = PRODUCT_CATALOG[key] || PRODUCT_CATALOG['organic'];
+  // Shuffle array using simple sort
+  const shuffled = [...pool].sort(() => 0.5 - Math.random());
+  // Pick top 3
+  const picked = shuffled.slice(0, 3);
+
+  // Clear previous
+  productGrid.innerHTML = '';
+
+  // Generate HTML
+  picked.forEach((p, idx) => {
+    // Generate Digital Art using SVG Data URI
+    // We vary color based on product name and index to look like "art"
+    const artUrl = generateDigitalArt(p.name, idx);
+    
+    // Create a DIV, not an Anchor tag
+    const card = document.createElement('div');
+    // Using grid-based responsive layout, min-width handling done by CSS grid
+    card.style.cssText = "background:#f7fffa; border-radius:8px; padding:8px; border:1px solid #e8f5e9; transition:transform 0.1s; cursor: default; overflow:hidden;";
+    
+    card.innerHTML = `
+      <img src="${artUrl}" alt="${p.name}" style="width:100%; height:80px; object-fit:cover; border-radius:6px; margin-bottom:6px; display:block;">
+      <div style="font-weight:700; font-size:12px; margin-bottom:2px; line-height:1.2;">${p.name}</div>
+      <div class="small muted" style="font-size:11px">${p.price}</div>
+    `;
+    productGrid.appendChild(card);
+  });
+}
+
+/* Generates a data URI for a simple SVG "Digital Art" */
+function generateDigitalArt(name, seed) {
+  const colors = ["#2e7d32", "#66bb6a", "#a5d6a7", "#e8f5e9", "#1b5e20", "#81c784"];
+  const c1 = colors[(name.length + seed) % colors.length];
+  const c2 = colors[(name.length + seed + 2) % colors.length];
+  const c3 = colors[(name.length + seed + 4) % colors.length];
+  
+  // Simple abstract shapes
+  const svg = `
+    <svg width='300' height='200' viewBox='0 0 300 200' xmlns='http://www.w3.org/2000/svg'>
+      <rect width='300' height='200' fill='${c1}' />
+      <circle cx='${(seed * 50) % 300}' cy='${(name.length * 10) % 200}' r='80' fill='${c2}' opacity='0.5' />
+      <rect x='${(name.length * 20) % 250}' y='${(seed * 30) % 150}' width='100' height='100' transform='rotate(45)' fill='${c3}' opacity='0.6' />
+    </svg>
+  `;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+/* human readable why text & suggestions (small) */
+function generateWhyText(){
+  const bucketRanking = Object.entries(state.buckets).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  const top = bucketRanking.map(kv => FABRIC_META[kv[0]]?.title || kv[0]).join(', ');
+  return `Your top matches: ${top}. You tend to prefer ${FABRIC_META[state.result.fabricKey].title.toLowerCase()}-aligned choices; that pushed your EcoScore to ${state.result.ecoScore}.`;
+}
+
+/* ---------- Preview thumbnail rendering ---------- */
+function renderPreviewThumb(){
+  const ctx = previewThumb;
+  const canvas = document.getElementById('previewThumb');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // background
+  ctx.fillStyle = '#f8fffa';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // big circle with fabric icon
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); roundRect(ctx, 10,10,200,200,12, true, false); 
+
+  // icon
+  ctx.font = '48px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#1b5e20';
+  ctx.fillText(FABRIC_META[state.result.fabricKey].icon, 110, 70);
+
+  // title
+  ctx.fillStyle = '#123';
+  ctx.font = '16px bold sans-serif';
+  ctx.fillText(FABRIC_META[state.result.fabricKey].title, 110, 130);
+
+  // eco score badge
+  ctx.fillStyle = '#e8f6ec';
+  roundRect(ctx, 50,150,120,36,8,true,false);
+  ctx.fillStyle = '#1b5e20';
+  ctx.font = '14px bold sans-serif';
+  ctx.fillText(`EcoScore: ${state.result.ecoScore}`, 110, 172);
+}
+
+/* ---------- Save & leaderboard ---------- */
+function onSaveResult(){
+  const name = prompt('Enter name to save on leaderboard (max 24 chars)', localStorage.getItem('et_name_pref') || 'Guest');
+  if(!name) return;
+  localStorage.setItem('et_name_pref', name);
+  
+  // 1. Trigger Download via helper (pass true)
+  const thumbUrl = createShareImage(true); 
+
+  // 2. Save to local storage
+  const entry = {
+    name: name.slice(0,24),
+    score: state.result.ecoScore,
+    fabric: state.result.fabricKey,
+    thumb: thumbUrl,
+    date: Date.now()
+  };
+  const key = 'et_leaderboard_v1';
+  const list = JSON.parse(localStorage.getItem(key) || '[]');
+  list.push(entry);
+  list.sort((a,b)=>b.score - a.score);
+  localStorage.setItem(key, JSON.stringify(list.slice(0,30)));
+  
+  // 3. Update UI
+  alert('Result downloaded & saved to leaderboard!');
+  renderLeaderboard();
+}
+
+/* render leaderboard */
+function renderLeaderboard(){
+  const key = 'et_leaderboard_v1';
+  const list = JSON.parse(localStorage.getItem(key) || '[]');
+  const el = document.getElementById('leaderboard');
+  el.innerHTML = '';
+  if(list.length === 0){ el.innerHTML = '<div class="muted small">No saved results yet.</div>'; return; }
+  list.slice(0,10).forEach((r, idx)=>{
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.innerHTML = `
+      <div class="thumb"><img src="${r.thumb}" style="width:100%;height:100%;object-fit:cover" alt="thumb"/></div>
+      <div style="flex:1">
+        <div style="font-weight:700">${idx+1}. ${escapeHtml(r.name)}</div>
+        <div class="small muted">Score: ${r.score} • ${FABRIC_META[r.fabric]?.title||r.fabric}</div>
+      </div>
+    `;
+    el.appendChild(row);
+  });
+}
+renderLeaderboard();
+
+/* ---------- Share image generator ----------
+   Creates an 800x800 PNG image combining:
+   - soft background
+   - fabric icon + title
+   - ecoScore badge + breakdown small text
+   - a small EcoThreads brand footer
+   If download=true, triggers immediate download.
+   Returns dataURL.
+*/
+function createShareImage(download=true){
+  const c = shareCanvas;
+  const ctx = c.getContext('2d');
+  // background
+  ctx.fillStyle = '#f3fbf5';
+  ctx.fillRect(0,0,c.width,c.height);
+
+  // subtle patterned band
+  ctx.fillStyle = '#eaf7ef';
+  ctx.fillRect(0,0,c.width,120);
+
+  // big icon circle
+  ctx.fillStyle = '#fff';
+  roundRect(ctx, 75, 110, 650, 420, 28, true, false);
+
+  // icon and title
+  ctx.font = '120px serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#1b5e20';
+  ctx.fillText(FABRIC_META[state.result.fabricKey].icon, 400, 220);
+
+  ctx.font = '38px sans-serif';
+  ctx.fillStyle = '#123';
+  ctx.fillText(FABRIC_META[state.result.fabricKey].title, 400, 320);
+
+  // eco score badge
+  ctx.fillStyle = '#e8f6ec';
+  roundRect(ctx, 275, 350, 250, 64, 14, true, false);
+  ctx.fillStyle = '#1b5e20';
+  ctx.font = '28px bold sans-serif';
+  ctx.fillText(`EcoScore: ${state.result.ecoScore} / 100`, 400, 392);
+
+  // small explanation
+  ctx.font = '16px sans-serif';
+  ctx.fillStyle = '#4a5a4a';
+  wrapText(ctx, `Your fabric persona: ${FABRIC_META[state.result.fabricKey].desc}`, 120, 450, 560, 20);
+
+  // footer / CTA
+  ctx.fillStyle = '#fff';
+  roundRect(ctx, 80, 620, 640, 120, 14, true, false);
+  ctx.fillStyle = '#123';
+  ctx.font = '20px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('I got this result from EcoThreads — which EcoFabric are you?', 400, 660);
+  ctx.font = '14px sans-serif';
+  ctx.fillStyle = '#6b6b6b';
+  ctx.fillText('Shop sustainable styles • #MyEcoThread', 400, 690);
+
+  const dataURL = c.toDataURL('image/png');
+
+  if(download){
+    const a = document.createElement('a');
+    a.href = dataURL;
+    a.download = `ecothreads_result_${Date.now()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  return dataURL;
+}
+
+/* ---------- Tweet (X) sharing ---------- */
+function onTweet(){
+  const text = encodeURIComponent(`I got ${FABRIC_META[state.result.fabricKey].title} on EcoThreads! My EcoScore: ${state.result.ecoScore}/100. Which EcoFabric are you? #MyEcoThread`);
+  // create short link fallback: we'll open tweet compose with text and image not auto-attached (user can attach)
+  const url = `https://twitter.com/intent/tweet?text=${text}`;
+  window.open(url, '_blank');
+}
+
+/* ---------- Utilities ---------- */
+function avg(arr){ return arr.reduce((a,b)=>a+b,0)/arr.length; }
+function wrapText(ctx, text, x, y, maxWidth, lineHeight){
+  const words = text.split(' ');
+  let line = '';
+  for(let n=0;n<words.length;n++){
+    const testLine = line + words[n] + ' ';
+    const metrics = ctx.measureText(testLine);
+    const testWidth = metrics.width;
+    if(testWidth > maxWidth && n > 0){
+      ctx.fillText(line, x + maxWidth/2, y);
+      line = words[n] + ' ';
+      y += lineHeight;
+    } else {
+      line = testLine;
+    }
+  }
+  ctx.fillText(line, x + maxWidth/2, y);
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* canvas helper: roundRect corrected to standalone function */
+function roundRect(ctx, x, y, w, h, r, fill, stroke) {
+  if (typeof r === 'undefined') r = 6;
+  if (typeof fill === 'undefined') fill = true; 
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  if (fill) ctx.fill();
+  if (stroke) ctx.stroke();
+}
+
+/* ---------- small polyfills & final steps ---------- */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'ArrowRight') nextBtn.click();
+  if(e.key === 'ArrowLeft') prevBtn.click();
+});
+
+/* ---------- helper to render leaderboard at load ---------- */
+renderLeaderboard();
+
+</script>
+</body>
+</html>
